@@ -49,7 +49,9 @@ Example output from one run (numbers vary by machine):
 | onnx-int8    | 0.035  | 0.045  | 312    | 0.999986   | 4.65e-03 | PASS |
 ```
 
-Tolerances default to cosine >= 0.999 and L2 <= 0.01 and can be changed with `--min-cosine` and `--max-l2`.
+Tolerances: FP32 variants must reach cosine >= 0.99999 and L2 <= 0.001 against PyTorch. INT8 loses precision by
+design, so it has its own looser gate (cosine >= 0.995, L2 <= 0.1). Change them with `--min-cosine`, `--max-l2`,
+`--int8-min-cosine` and `--int8-max-l2`. INT8 error varies a little between CPUs, which is why that gate is not tight.
 
 ## Layout
 
