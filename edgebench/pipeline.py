@@ -7,7 +7,9 @@ from . import accuracy, bench, convert, models, runtimes
 
 
 def run(model_name="mlp", out_dir="out", variants=("onnx-fp32", "onnx-int8"),
-        samples=16, iters=200, min_cosine=0.999, max_l2=1e-2, tflite=None) -> dict:
+        samples=16, iters=200, min_cosine=0.99999, max_l2=1e-3, tflite=None,
+        int8_min_cosine=0.995, int8_max_l2=0.1) -> dict:
+    """FP32 variants must match PyTorch tightly. INT8 loses precision by design, so it has its own looser gate."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     state = {}
@@ -34,8 +36,10 @@ def run(model_name="mlp", out_dir="out", variants=("onnx-fp32", "onnx-int8"),
         state["ref"], state["cands"] = ref, cands
 
     def t_accuracy():
-        state["acc"] = {c.name: accuracy.evaluate(state["ref"], c, state["inputs"], min_cosine, max_l2)
-                        for c in state["cands"]}
+        state["acc"] = {}
+        for c in state["cands"]:
+            lo, hi = (int8_min_cosine, int8_max_l2) if "int8" in c.name else (min_cosine, max_l2)
+            state["acc"][c.name] = accuracy.evaluate(state["ref"], c, state["inputs"], lo, hi)
 
     def t_bench():
         x = state["inputs"][0]
